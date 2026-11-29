@@ -3,7 +3,7 @@
 > 版本 v0.3 · Demo 2 · 更新日期 2026-11-28  
 > 范围见 [PRD.md](./PRD.md)，实现契约见 [TECH_SPEC.md](./TECH_SPEC.md)，执行规则见 [AGENTS.md](./AGENTS.md)。
 
-已实现的模块和运行结果见 [开发进度](./docs/PROGRESS.md) 和 [测试报告](./docs/TEST_REPORT.md)。真实舞蹈样例校准和 30 秒性能基线继续独立验收。
+这里保留早期 Demo 的工程 Phase 0–6、任务编号和验收证据。产品 Phase 01–05 见 [ROADMAP.md](./ROADMAP.md)，当前进度及下一步见 [PROJECT_STATUS.md](./PROJECT_STATUS.md)。实现与验证记录见 [开发进度](./docs/PROGRESS.md) 和 [测试报告](./docs/TEST_REPORT.md)。
 
 ## 1. 使用规则
 
@@ -11,7 +11,7 @@ Demo 2 对应 PRD-D2-01 至 PRD-D2-03，范围为双轨对齐与选区、两路�
 
 - 状态：`[ ]` 未开始、`[~]` 进行中、`[x]` 已完成、`[!]` 阻塞。
 - 只有满足任务验收和 `AGENTS.md` Definition of Done 后才能标 `[x]`。
-- 每个 Phase 按顺序过门；后续任务可做实验，但不得绕过阶段验收宣称完成。
+- 工程 Phase 的依赖和验收用来查阅原计划。新的 Demo 迭代按产品负责人已确认的版本需求执行。
 - 进度和测试细节分别记录在 `docs/PROGRESS.md`、`docs/TEST_REPORT.md`。
 
 ## 2. 里程碑总览
@@ -186,12 +186,6 @@ Demo 2 对应 PRD-D2-01 至 PRD-D2-03，范围为双轨对齐与选区、两路�
 
 **Demo Done**：真实视频核心链路、可解释问题定位、可执行建议、无 Key 降级、隐私删除和可复现测试全部成立。
 
-## 3. 暂不排期的 Backlog
+## 3. 后续候选事项
 
-- [ ] P1：逐帧与慢速播放。
-- [ ] P1：骨骼/轨迹叠加。
-- [ ] P1：有用性反馈和报告导出。
-- [ ] P2：DTW（必须同时保留原始节奏差）。
-- [ ] P2：音乐节拍、3D、多人、手指、历史追踪、账号和云部署。
-
-Backlog 不得在 Phase 0–6 未完成时自动进入当前范围。
+原 P1/P2 待办汇入统一的 [需求池](./BACKLOG.md)，保留来源和状态。进入开发前由产品负责人确认本轮范围及验收标准。

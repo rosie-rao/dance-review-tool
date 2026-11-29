@@ -17,6 +17,10 @@ FPS = 15
 MAX_BYTES = 200_000_000
 MODEL_SHA256 = "59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a"
 SIDES = ("reference", "practice")
+INPUT_FLAGS = [
+    "-protocol_whitelist", "file",
+    "-format_whitelist", "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm",
+]
 NAMES = (
     "nose left_eye_inner left_eye left_eye_outer right_eye_inner right_eye "
     "right_eye_outer left_ear right_ear mouth_left mouth_right left_shoulder "
@@ -67,14 +71,10 @@ def make_proxy(folder, side, cancel):
         return json.loads(mapping.read_text())["meta"]
 
     command = ffmpeg()
-    input_flags = [
-        "-protocol_whitelist", "file",
-        "-format_whitelist", "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm",
-    ]
     probe = shutil.which("ffprobe")
     if probe:
         info = json.loads(run_media(
-            [probe, "-v", "error", *input_flags, "-select_streams", "v:0",
+            [probe, "-v", "error", *INPUT_FLAGS, "-select_streams", "v:0",
              "-show_entries", "stream=width,height", "-of", "json", str(source)], cancel
         ))
         if not info.get("streams"):
@@ -82,10 +82,10 @@ def make_proxy(folder, side, cancel):
     stage = folder / f"{side}.partial.mp4"
     trace = run_media([
         command, "-nostdin", "-hide_banner", "-nostats", "-y", "-xerror",
-        "-threads", "2", *input_flags, "-i", str(source), "-map", "0:v:0",
+        "-threads", "2", *INPUT_FLAGS, "-i", str(source), "-map", "0:v:0",
         "-an", "-sn", "-dn", "-map_metadata", "-1", "-map_chapters", "-1",
         "-filter_threads", "2", "-vf",
-        "setpts=PTS-STARTPTS,showinfo@source,"
+        "showinfo@origin,setpts=PTS-STARTPTS,showinfo@source,"
         "fps=15:start_time=0:round=up,"
         "scale=w='max(2,trunc(min(min(1280,iw*sar),1280*dar)/2)*2)':"
         "h='max(2,trunc(min(1280,ow/dar)/2)*2)',setsar=1,format=yuv420p,showinfo@proxy",
@@ -94,7 +94,7 @@ def make_proxy(folder, side, cancel):
     ], cancel)
     pattern = r"showinfo@{}[^\n]+?\bn:\s*\d+[^\n]+?pts_time:([\d.eE+-]+)[^\n]+?\bs:(\d+)x(\d+)"
     frames = {
-        name: re.findall(pattern.format(name), trace) for name in ("source", "proxy")
+        name: re.findall(pattern.format(name), trace) for name in ("origin", "source", "proxy")
     }
     if not all(frames.values()):
         raise ReviewError("VIDEO_UNSUPPORTED", "视频没有可用的呈现时间戳")
@@ -111,7 +111,8 @@ def make_proxy(folder, side, cancel):
         for i in range(len(frames["proxy"]))
     ]
     width, height = map(int, frames["proxy"][0][1:])
-    meta = {"width": width, "height": height, "duration_ms": duration_ms}
+    meta = {"width": width, "height": height, "duration_ms": duration_ms,
+            "audio_origin_seconds": float(frames["origin"][0][0])}
     stage.replace(proxy)
     atomic_json(mapping, {"meta": meta, "source_pts_ms": samples})
     return meta

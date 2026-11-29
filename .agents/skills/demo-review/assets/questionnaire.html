@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dance Review · Demo 测试记录</title>
+<style>
+  body { font: 16px/1.6 system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; }
+  fieldset { margin: 1rem 0; border: 1px solid #949494; border-radius: .5rem; }
+  label.text { display: block; margin: .7rem 0; }
+  input[type=text], textarea { display:block; width:100%; box-sizing:border-box; font:inherit; }
+  textarea { min-height: 4rem; }
+  .option { display: inline-block; margin-right: .7rem; }
+  button { font: inherit; margin: .3rem .4rem .3rem 0; padding: .3rem .7rem; }
+</style>
+<h1>Dance Review · Demo 测试记录</h1>
+<p id="version"></p>
+<p>所有字段均可留空。保存草稿后可在当前浏览器继续填写。导出 Markdown 后，将文件或本机路径交给产品 Agent 开始讨论。</p>
+<form id="review">
+  <div id="entries"></div>
+  <button type="button" id="add">添加反馈</button>
+  <button type="button" id="save">保存草稿</button>
+  <button type="submit">导出 Markdown</button>
+</form>
+<p id="status" role="status"></p>
+<script>
+  const version = new URLSearchParams(location.search).get('version')?.trim();
+  const storageKey = 'dance-review:draft:' + version;
+  const entries = document.querySelector('#entries');
+  const review = document.querySelector('#review');
+  const status = document.querySelector('#status');
+  const fields = [
+    ['caseName', '测试案例名称'],
+    ['expected', '人工观察与预期结果'],
+    ['actual', 'Demo 实际输出'],
+    ['issue', '不满意的地方'],
+    ['type', '问题类型', ['待判断', '算法准确性', '功能缺失', '交互体验', '视觉设计', 'AI反馈质量', '程序Bug']],
+    ['impact', '影响程度', ['影响核心功能', '影响使用体验', '锦上添花']],
+  ];
+
+  function addEntry(values = {}) {
+    const index = entries.children.length;
+    const entry = document.createElement('fieldset');
+    const legend = document.createElement('legend');
+    legend.textContent = '反馈 ' + (index + 1);
+    entry.append(legend);
+    for (const [key, title, options] of fields) {
+      const name = index + '-' + key;
+      if (options) {
+        const group = document.createElement('fieldset');
+        const heading = document.createElement('legend');
+        heading.textContent = title;
+        group.append(heading);
+        for (const option of options) {
+          const label = document.createElement('label');
+          label.className = 'option';
+          const input = document.createElement('input');
+          input.type = 'radio';
+          input.name = name;
+          input.value = option;
+          input.checked = values[key] === option;
+          label.append(input, option);
+          group.append(label);
+        }
+        entry.append(group);
+      } else {
+        const label = document.createElement('label');
+        label.className = 'text';
+        const input = document.createElement(key === 'caseName' ? 'input' : 'textarea');
+        if (key === 'caseName') input.type = 'text';
+        input.name = name;
+        input.value = values[key] ?? '';
+        label.append(title, input);
+        entry.append(label);
+      }
+    }
+    entries.append(entry);
+  }
+
+  function readEntries() {
+    const data = new FormData(review);
+    return Array.from(entries.children, (_, index) => Object.fromEntries(
+      fields.map(([key]) => [key, data.get(index + '-' + key) ?? ''])
+    ));
+  }
+
+  function markdown(records) {
+    const lines = ['# Dance Review · Demo 测试记录', '', '受测版本 · ' + version, ''];
+    records.forEach((record, index) => {
+      lines.push('## 反馈 ' + (index + 1), '');
+      for (const [key, title] of fields) {
+        const value = record[key];
+        lines.push('### ' + title, '');
+        if (value) {
+          const longest = Math.max(2, ...(value.match(/~+/g) ?? []).map(run => run.length));
+          const fence = '~'.repeat(longest + 1);
+          lines.push(fence, value, fence, '');
+        }
+      }
+    });
+    return lines.join('\n');
+  }
+
+  document.querySelector('#version').textContent = version
+    ? '受测版本 · ' + version
+    : '请从 demo-review 打开问卷以带入受测版本。';
+  review.hidden = !version;
+  if (version) {
+    let draft;
+    try {
+      draft = JSON.parse(localStorage.getItem(storageKey));
+    } catch {
+      status.textContent = '无法读取浏览器草稿。仍可填写并导出 Markdown。';
+    }
+    (Array.isArray(draft) && draft.length ? draft : [{}]).forEach(values => addEntry(values));
+    document.querySelector('#add').onclick = () => {
+      addEntry();
+      entries.lastElementChild.querySelector('input').focus();
+    };
+    document.querySelector('#save').onclick = () => {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(readEntries()));
+        status.textContent = '草稿已保存。';
+      } catch {
+        status.textContent = '当前浏览器无法保存草稿。可导出 Markdown 保留本次填写。';
+      }
+    };
+    review.onsubmit = event => {
+      event.preventDefault();
+      const url = URL.createObjectURL(new Blob([markdown(readEntries())], { type: 'text/markdown;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = version.replace(/[^a-zA-Z0-9_-]+/g, '-') + '-feedback.md';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      status.textContent = '已请求下载 Markdown。请将导出文件交给产品 Agent。';
+    };
+  }
+</script>
+</html>

@@ -21,12 +21,16 @@ from .compare import VERSION, analysis_window, compare
 from .contracts import AnalysisResult, Job, Parameters, ReviewError
 from .feedback import provider
 from .media import MAX_BYTES, MODEL_SHA256, SIDES, atomic_json, digest, extract, ffmpeg, make_proxy, model_path
+from .music import prepare_music
 from .pose_engine import CPU_FILES
 
 API = "/api/v1"
 LOG = logging.getLogger("dance_review")
 PROJECT = Path(__file__).resolve().parents[2]
 ASSETS = {f"{side}{suffix}.mp4" for side in SIDES for suffix in ("", ".skeleton")}
+
+
+AUDIO_ASSETS = {f"{side}.audio.wav" for side in SIDES}
 
 
 class LocalStore:
@@ -100,7 +104,9 @@ class LocalStore:
             meta = make_proxy(folder, side, entry["cancel"])
             videos[side] = dict(meta, url=f"{API}/jobs/{folder.name}/assets/{side}.mp4")
             self.update(entry, progress=40 + 40 * i)
-        self.update(entry, status="ready", stage="calibration", progress=100, videos=videos)
+        timestamp_offset = prepare_music(folder, videos, entry["cancel"])
+        self.update(entry, status="ready", stage="calibration", progress=100, videos=videos,
+                    music_offset_ms=timestamp_offset)
 
     def analyse(self, entry, run_id, parameters):
         folder = self.folder(entry)
@@ -305,14 +311,15 @@ def asset(identifier: str, name: str, request: Request):
         entry = store.get(identifier)
         job = entry["job"]
         path = store.folder(entry) / name
-        if name not in ASSETS or not job.videos or (
+        is_audio = name in AUDIO_ASSETS
+        if (name not in ASSETS and not is_audio) or not job.videos or (
             name.endswith(".skeleton.mp4") and not job.previews_ready
-        ) or not path.is_file():
+        ) or (is_audio and job.music_offset_ms is None) or not path.is_file():
             raise ReviewError("ASSET_NOT_FOUND", "视频预览不存在", status=404)
         requested = request.headers.get("range")
         if requested is not None and not re.fullmatch(r"bytes=(?:\d{1,12}-\d{0,12}|-\d{1,12})", requested):
             return Response(status_code=416, headers={"Content-Range": f"bytes */{path.stat().st_size}"})
-        return FileResponse(path, media_type="video/mp4")
+        return FileResponse(path, media_type="audio/wav" if is_audio else "video/mp4")
 
 
 @app.delete(f"{API}/jobs/{{identifier}}", status_code=204)

@@ -56,6 +56,7 @@ class Job(BaseModel):
     videos: dict[str, Video] | None = None
     parameters: Parameters | None = None
     previews_ready: bool = False
+    music_offset_ms: int | None = None
 
 
 class Landmark(BaseModel):

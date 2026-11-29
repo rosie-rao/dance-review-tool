@@ -23,7 +23,7 @@ h1 span { color: var(--accent); margin-left: .12em; }
 .section-title { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
 h2 { font-size: 20px; margin: 0; letter-spacing: -.035em; }
 .section-title > span, .actions > span, small, .help { color: var(--muted); font-size: 13px; }
-.uploads, .clips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.uploads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .upload-card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 205px; gap: 9px; padding: 43px 16px 22px; background: #141d1b; border: 1px dashed #496257; border-radius: 13px; cursor: pointer; }
 .upload-card:hover, .upload-card:focus-within { border-color: var(--accent); background: #1a2a23; }
 .upload-card input { position: absolute; width: 1px; height: 1px; opacity: 0; }
@@ -36,10 +36,20 @@ h2 { font-size: 20px; margin: 0; letter-spacing: -.035em; }
 .primary:not(:disabled):hover { background: #def9b0; }
 .secondary { color: #def2e1; background: #293a32; }
 .text-button { background: none; color: #d5a9a2; padding-inline: 0; font-size: 13px; }
+.player { container-type: inline-size; }
+.clips {
+  --clip-height: min(68vh, calc((100cqw - 8px) / var(--combined-ratio)));
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.clip-track { min-width: 0; }
+.music-tracks { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.music-tracks audio { display: block; width: min(270px, 100cqw); margin-top: 6px; }
 .clip { background: #0c1110; border: 1px solid #34443c; border-radius: 12px; overflow: hidden; }
 .clip-title { display: flex; justify-content: space-between; background: #202d27; padding: 10px 12px; font-size: 13px; }
 .clip-title span { color: var(--muted); }
-.clip video { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 365px; object-fit: contain; }
+.clip video { display: block; width: 100%; height: var(--clip-height); object-fit: contain; }
 .mirrored { transform: scaleX(-1); }
 .play-controls, .form-row { display: flex; align-items: center; flex-wrap: wrap; column-gap: 14px; row-gap: 8px; margin-top: 12px; }
 .clip-title span, .scrub-label span, .range-label strong, .finding-times {

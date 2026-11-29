@@ -14,7 +14,7 @@ export type Job = {
   stage: string; progress: number;
   videos: { reference: Video; practice: Video } | null;
   error: { code: string; message: string; detail?: string } | null;
-  parameters: Parameters | null; previews_ready: boolean;
+  parameters: Parameters | null; previews_ready: boolean; music_offset_ms?: number | null;
 };
 export type Segment = {
   id: string; region: Region; severity: "medium" | "high"; confidence: number;

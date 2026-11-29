@@ -3,15 +3,17 @@
 > 版本 v0.3 · Demo 2 · 更新日期 2026-11-28  
 > 产品范围见 [PRD.md](./PRD.md)，执行约束见 [AGENTS.md](./AGENTS.md)，实施顺序见 [TASKS.md](./TASKS.md)。
 
+当前试用及用户验收状态见 [PROJECT_STATUS.md](./PROJECT_STATUS.md)。本文件描述当前系统和已知限制，版本执行范围以经确认的 [迭代需求](./iterations/demo-02/REQUIREMENTS.md) 为准。
+
 ## 1. 架构与技术栈
 
 本地单体开发形态，前后端分离：
 
 - `frontend/`：React + TypeScript + Vite；原生 video 元素负责播放同步。
-- `backend/`：Python 3.11+、FastAPI、Pydantic、NumPy、SciPy、OpenCV、MediaPipe Tasks。
+- `backend/`：启动脚本支持 Python 3.11 / 3.12，使用 FastAPI、Pydantic、NumPy、OpenCV、MediaPipe Tasks。
 - 视频工具：系统 FFmpeg/ffprobe，统一探测、转码和生成预览。
 - 存储：`data/jobs/{job_id}/` 本地目录和 `manifest.json`；不引入数据库。
-- 测试：Pytest（后端/算法）、Vitest + Testing Library（前端）、Playwright（关键 E2E）。
+- 已有测试：Pytest（后端、算法和集成）、Node.js 内置测试运行器（前端定位）、TypeScript / Vite 构建及记录在案的浏览器验证。见 [测试报告](./docs/TEST_REPORT.md)。
 
 建议项目结构：
 
@@ -31,7 +33,7 @@
 └── docs/{PROGRESS.md,TEST_REPORT.md}
 ```
 
-文档位于项目根目录；所有四份文件均使用上述路径，不使用 `docs/PRD.md` 等替代路径。
+长期管理文档位于项目根目录，各版次的反馈、确认范围和结果位于 `iterations/`，原研发进度和测试证据沿用 `docs/`。
 
 ## 2. 处理流水线
 
@@ -93,6 +95,10 @@ Demo 2 可传 `analysis_range: {start_ms, end_ms}`，使用老师视频原始时
 
 播放头定位共用可取消的双路跳转。标记和详情按钮使用片段中各自的时间戳，等两路达到目标位置后选中该片段。视频源切换和后续拖动会取消尚未完成的旧跳转。
 
+Demo 3 在上传校验时，从两段视频的第一条音轨提取本地 8 kHz 单声道 PCM。FFmpeg 以各视频首帧时刻为零点，填补音轨晚开始造成的空白，并将音频截到视频时长。对一阶差分信号使用 FFT 计算归一化互相关，要求至少 3 秒重叠、每路至少 2 秒幅度超过 0.003 的样点，且最佳峰值至少为 0.28、比 40 ms 邻域外的峰值至少高 0.08。结果为练习相对示范的整数毫秒偏移。录音差异、重复乐句、变速、缺失音轨或低置信度都可能导致无建议。音轨处理限 120 秒，每路 FFmpeg 超时 15 秒。
+
+任务状态添加可空的 `music_offset_ms`，旧任务读取为 null。仅有建议时，现有 asset 接口允许访问当前任务的 `reference.audio.wav` 与 `practice.audio.wav`，支持 Range。试听文件保存在本地任务目录，随任务清理。确认与微调用现有 `offset_ms`，音轨不进入姿态、报告或远程反馈。
+
 ### 2.5 差异指标
 
 身体区域：`left_arm, right_arm, torso, left_leg, right_leg`。默认指标：
@@ -116,7 +122,7 @@ Demo 2 可传 `analysis_range: {start_ms, end_ms}`，使用老师视频原始时
 
 ## 3. 版本化数据契约
 
-结果文件使用 schema_version、algorithm_version 和 UTC generated_at 标识口径。PoseFrame 使用独立的格式版本，模型和提取参数记录在同任务 manifest。API 错误使用 §3.3 的独立结构。视频时间统一为整数毫秒，分数取 0–100，差异取 0–1。后端 Pydantic 模型生成 OpenAPI，前端从该契约生成类型。
+结果文件使用 schema_version、algorithm_version 和 UTC generated_at 标识口径。PoseFrame 使用独立的格式版本，模型和提取参数记录在同任务 manifest。API 错误使用 §3.3 的独立结构。视频时间统一为整数毫秒，分数取 0–100，差异取 0–1。后端 Pydantic 模型提供 OpenAPI，前端在 `frontend/src/api.ts` 维护实际需要的类型子集。
 
 ### 3.1 PoseFrame
 

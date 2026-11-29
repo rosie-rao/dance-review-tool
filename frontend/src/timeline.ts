@@ -27,7 +27,7 @@ export function segmentLanes(segments: Segment[], bounds: AnalysisRange) {
   });
 }
 
-export function seekMedia(video: HTMLVideoElement, ms: number, signal: AbortSignal): Promise<void> {
+export function seekMedia(video: HTMLMediaElement, ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     let target: number | undefined;
     const timeout = window.setTimeout(() => finish(new Error("视频定位超时，请重试。")), 6500);

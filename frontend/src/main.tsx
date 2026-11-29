@@ -175,7 +175,7 @@ function App() {
         <strong>{stages[job.stage] ?? "正在处理"}</strong><progress max="100" value={job.progress} />
         <span>{job.progress}%</span></section>}
       {job?.error && <p role="alert" className="notice error">{job.error.message} {job.error.detail}</p>}
-      <footer>单人 · 全身入镜 · 相近机位 <span>Dance Review Demo 2</span></footer>
+      <footer>单人 · 全身入镜 · 相近机位 <span>Dance Review Demo 3</span></footer>
     </main>
   </>;
 }

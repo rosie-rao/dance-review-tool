@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { regionLabel } from "./api";
 import type { AnalysisRange, Job, Result, Segment, Video } from "./api";
+import { MusicPreview } from "./music-preview";
 import { ReviewPanel } from "./review-panel";
 import { clamp, equalRange, MIN_RANGE, overlap, pairedTime, seconds, seekMedia, segmentLanes } from "./timeline";
 
@@ -11,7 +12,7 @@ function Clip({ video, player, skeleton, mirror = false, label, time, scrub }: {
   video: Video; player: VideoRef; skeleton: boolean; mirror?: boolean; label: string;
   time: number; scrub?: (ms: number) => void;
 }) {
-  return <div className="clip-track">
+  return <div className="clip-track" style={{ width: `calc(var(--clip-height) * ${video.width / video.height})` }}>
     <div className="clip">
       <div className="clip-title"><strong>{label}</strong><span>{seconds(time)} 秒</span></div>
       <video ref={player} muted playsInline preload="metadata" className={mirror ? "mirrored" : ""}
@@ -78,7 +79,7 @@ function MarkerTrack({ result, bounds, active, onSelect }: {
           width: `${percent(segment.reference_end_ms) - percent(segment.reference_start_ms)}%` }}
         onClick={() => onSelect(segment)} />)}
     </div>
-    <p className="help">红色标出动作差异，灰色表示证据不足。</p>
+    <p className="help">{markers.length ? "红色标出动作差异，灰色表示证据不足。" : "本次分析未生成可标记的差异片段"}</p>
   </>;
 }
 
@@ -98,6 +99,8 @@ export function Player({ job, offset, mirror, result, calibrating, range, editab
   const [active, setActive] = useState<Segment | null>(null);
   const [playError, setPlayError] = useState("");
   const { reference: teacher, practice: student } = job.videos!;
+  const preview = active ?? result?.segments.reduce<Segment | null>((first, segment) =>
+    !first || segment.reference_start_ms < first.reference_start_ms ? segment : first, null) ?? null;
   const bounds = overlap(teacher.duration_ms, student.duration_ms, offset);
   const available = bounds.end_ms - bounds.start_ms >= MIN_RANGE;
   const window = range ?? bounds;
@@ -204,14 +207,17 @@ export function Player({ job, offset, mirror, result, calibrating, range, editab
   const selectedOverlap = overlap(teacher.duration_ms, student.duration_ms, selectedOffset);
   const alignmentValid = selectedOverlap.end_ms - selectedOverlap.start_ms >= MIN_RANGE;
   return <div className="player">
-    <div className="clips">
+    <div className="clips" style={{ "--combined-ratio": teacher.width / teacher.height + student.width / student.height } as React.CSSProperties}>
       <Clip video={teacher} player={reference} label="老师示范" skeleton={urlMode} time={time[0]}
         scrub={calibrating ? ms => scrub(0, ms) : undefined} />
       <Clip video={student} player={practice} label="我的练习" skeleton={urlMode} time={time[1]} mirror={mirror}
         scrub={calibrating ? ms => scrub(1, ms) : undefined} />
     </div>
     {calibrating ? <>
-      <p className="help">分别拖动两条进度条，找到两边相同的动作，再确认对齐。</p>
+      <MusicPreview offset={job.music_offset_ms} referenceUrl={teacher.url.replace(/\.mp4$/, ".audio.wav")}
+        practiceUrl={student.url.replace(/\.mp4$/, ".audio.wav")}
+        onPreview={(a, b) => void seekPair([a, b])} />
+      <p className="help">载入建议后可直接确认，也可拖动任一进度条微调。手动对齐时，请分别选择两路的对应位置。</p>
       <div className="play-controls">
         <button type="button" className="primary" onClick={() => onApply(selectedOffset)} disabled={seeking || !alignmentValid}>
           对齐这两帧
@@ -241,6 +247,6 @@ export function Player({ job, offset, mirror, result, calibrating, range, editab
       </div>}
     </>}
     {playError && <p className="notice error" role="alert">{playError}</p>}
-    {!calibrating && result && <ReviewPanel result={result} active={active} onSelect={select} />}
+    {!calibrating && result && <ReviewPanel result={result} active={active} preview={preview} onSelect={select} />}
   </div>;
 }
